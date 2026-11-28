@@ -1,0 +1,32 @@
+# Local development services. Credentials here are for local dev ONLY.
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: mythoshelf-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: mythoshelf
+      POSTGRES_PASSWORD: mythoshelf_dev
+      POSTGRES_DB: mythoshelf
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - mythoshelf_pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mythoshelf -d mythoshelf"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # Fake inbox for password-reset / verification emails (used from Stage 1).
+  mailpit:
+    image: axllent/mailpit
+    container_name: mythoshelf-mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1025:1025" # SMTP
+      - "127.0.0.1:8025:8025" # web UI
+
+volumes:
+  mythoshelf_pgdata:

@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+/*
+  Design tokens. Tailwind v4 turns every --color-*, --radius-*, --shadow-* below into utility classes:
+    --color-canvas  ->  bg-canvas / text-canvas / border-canvas
+    --radius-card   ->  rounded-card
+  `static` = always emit the variables, even if no class uses them yet.
+  Dark-first: these ARE the dark theme. A light theme would override the same names later.
+*/
+@theme static {
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --color-canvas: #0b0d12; /* page background */
+  --color-surface: #12151c; /* cards, panels */
+  --color-surface-raised: #1a1e28; /* hover / popovers */
+  --color-line: #2a3040; /* borders, dividers */
+  --color-ink: #e8eaf0; /* main text */
+  --color-ink-muted: #a3acbf; /* secondary text */
+  --color-accent: #8b7cf6; /* brand violet */
+  --color-accent-strong: #a094f8; /* hover */
+  --color-accent-ink: #0b0d12; /* text on top of accent */
+  --color-ok: #34d399;
+  --color-warn: #fbbf24;
+  --color-bad: #f87171;
+
+  --radius-control: 0.625rem;
+  --radius-card: 1rem;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.25);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  /* Visible keyboard focus everywhere (accessibility requirement). */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}

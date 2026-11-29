@@ -1,6 +1,6 @@
 # API Specification
 
-> **Status: PLANNED CONTRACT.** Only `/health` is verified by the owner. Stage 1 endpoints from zip 07 (register, login, logout, me) were reported all-green by the owner (no output pasted). Zip 08 endpoints are written but **UNVERIFIED** until the owner pastes passing test output. Each stage marks its endpoints in §14. Field-level schemas live as Zod schemas in code (`packages/contracts` if D5=A) and will be mirrored here as they are built.
+> **Status: PLANNED CONTRACT.** Stage 2 endpoints (genres, tags, media; zip 11) are written and **UNVERIFIED** until the owner pastes passing output; §5 ends with what Stage 2 actually implements. Only `/health` is verified by the owner. Stage 1 endpoints from zip 07 (register, login, logout, me) were reported all-green by the owner (no output pasted). Zip 08 endpoints are written but **UNVERIFIED** until the owner pastes passing test output. Each stage marks its endpoints in §14. Field-level schemas live as Zod schemas in code (`packages/contracts` if D5=A) and will be mirrored here as they are built.
 
 Base URL: `/api/v1`. JSON only. UTF-8.
 
@@ -66,7 +66,7 @@ Revoked and unknown share tokens both return `404 NOT_FOUND`.
 
 ### 1.5 Representations
 
-- Dates: ISO 8601. `dateStarted`/`dateCompleted`: `YYYY-MM-DD`.
+- Dates: ISO 8601. (`dateStarted`/`dateCompleted` do not exist: decision S15.)
 - `personalRating`: `number | null` (0–10, one decimal). Never `0` for "unrated".
 - IDs: UUID strings.
 - **Owner representation** (`Media`): full record. **Public representation**: allow-listed fields only (§10).
@@ -107,9 +107,9 @@ Rate limits: login/register/forgot/reset per IP (and per email for login) with s
 |---|---|---|---|
 | GET | `/genres` | Session | Predefined + the caller's own genres, each with `isCustom` |
 | POST | `/genres` | Session+CSRF | `{ name }`; `409` if duplicate (case-insensitive) |
-| DELETE | `/genres/:id` | Session+CSRF | Own custom genres only; `409` with `{ usageCount }` unless `?force=true` |
+| DELETE | `/genres/:id` | Session+CSRF | Own custom genres only; `409` with `{ usageCount }` unless `?force=true`. **Not built yet (S17)** |
 | GET | `/tags` | Session | Own tags with usage counts |
-| POST | `/tags` | Session+CSRF | `{ name }` |
+| POST | `/tags` | Session+CSRF | `{ name }`. **Not built yet (S17):** tags are created through `tagNames` on a title |
 | DELETE | `/tags/:id` | Session+CSRF | Removes links, not media |
 
 ## 5. Media (Stage 2, 3, 6)
@@ -154,13 +154,22 @@ List items use a **card** shape: `id, title, mediaType, customTypeLabel, status,
   "genreIds": ["uuid"], "tagNames": ["string"],
   "personalRating": 8.5, "status": "IN_PROGRESS",
   "sourceUrl": "https://…", "personalNotes": "string ≤ 10000",
-  "dateStarted": "2026-01-02", "dateCompleted": null,
+  "dateStarted / dateCompleted": "REMOVED (decision S15): sending them is a 400",
   "poster": { "publicId": "…" }
 }
 ```
 `genreIds` must reference predefined genres or the caller's own (else `400`). `tagNames` are created on the fly for the caller. Setting a field to `null` clears it. `PATCH` with `status` or `dateCompleted` writes an `ActivityEvent`.
 
 `GET /media/:id` returns the full owner record plus `genres`, `tags`, `progress`, `collections[{id,name}]`, `momentCount`, `soundtrackCount`.
+
+### 5.1 What Stage 2 implements (zip 11, UNVERIFIED)
+
+- **Endpoints:** `GET /genres`, `POST /genres`, `GET /tags`, `GET /media`, `POST /media`, `GET /media/:id`, `PATCH /media/:id`, `DELETE /media/:id`. Poster endpoints: Stage 3. All need a session; writes also need Origin + `X-CSRF-Token`. Every response has `Cache-Control: no-store`.
+- **`GET /media` parameters:** `q`, `type`*, `status`*, `genre`*, `tag`* (*repeatable, "any of"; different filters combine with AND), `sort` (`recentlyAdded` default, `recentlyUpdated`, `titleAsc`, `ratingDesc`, `ratingAsc`; unrated last for both rating sorts), `page` (default 1), `pageSize` (default 24, max 50). Any other parameter is a `400`. The rating, date, completion and collection filters and `recentlyCompleted` are **not** implemented (S15/S16).
+- **List response:** `{ "data": [card], "meta": { page, pageSize, total, totalPages } }`. Card: `id, title, mediaType, customTypeLabel, status, personalRating (number|null), releaseYear, hasSourceUrl, genres[{id,name}], createdAt, updatedAt`. No `progress`/`posterUrl` yet (Stages 4/3).
+- **Detail response** `{ "data": { "media": ... } }`: card fields plus `description, sourceUrl, personalNotes, tags[{id,name}]`. Create returns `201` with the same shape; `PATCH` returns `200`; `DELETE` returns `204`.
+- **Body rules:** `title` 1-200 (trimmed), `mediaType` required on create; `releaseYear` 1888-2100; `personalRating` 0-10 with one decimal or `null`; `sourceUrl` http(s) only, no spaces/control characters, no `user:pass@`, max 2048, stored as typed; `description` <= 5000, `personalNotes` <= 10000 (blank text becomes `null`); `customTypeLabel` only with `OTHER` (changing the type away from `OTHER` clears it); `genreIds` <= 20, predefined or own (otherwise `400` with detail path `genreIds`); `tagNames` <= 20. On `PATCH`, `genreIds`/`tagNames` replace the whole set; `null` clears optional fields; title, type and status cannot be cleared; an empty body is a `400`.
+- **Genres:** `GET /genres` -> `{ data: { genres: [{ id, name, isCustom }] } }`; `POST /genres { name }` -> `201 { data: { genre } }`, `409 CONFLICT` (detail path `name`) when a predefined or own genre has the same name ignoring case; names are trimmed with inner spaces collapsed, 1-40 characters. `GET /tags` -> `{ data: { tags: [{ id, name, usageCount }] } }`.
 
 ## 6. Progress (Stage 4)
 
@@ -261,7 +270,7 @@ Confirmation happens when the asset reference is saved (`PATCH /media/:id`, `PAT
 | Health | 0A | Implemented, verified by owner (Stage 0A) |
 | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | 1 (zip 07) | Written, **UNVERIFIED** (awaiting owner's test output) |
 | `POST /auth/verify-email`, `/auth/resend-verification`, `/auth/forgot-password`, `/auth/reset-password`; `PATCH /users/me`, `PATCH /users/me/password`, `GET`/`PATCH /users/me/preferences`, `DELETE /users/me` | 1 (zip 08) | Written, **UNVERIFIED** |
-| Genres, tags, media CRUD/list | 2 | Planned |
+| Genres (`GET`, `POST`), tags (`GET`), media CRUD/list | 2 (zip 11) | Written, **UNVERIFIED** (see §5.1 for the exact scope) |
 | Uploads, poster | 3 | Planned |
 | Progress, moments, soundtracks | 4 | Planned |
 | Collections, analytics | 5 | Planned |

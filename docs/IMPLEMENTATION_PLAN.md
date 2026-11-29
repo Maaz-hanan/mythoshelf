@@ -46,12 +46,14 @@
 **Delivered as three zips (decision S7):** 07 = API auth core (register, login, logout, me, sessions, CSRF/origin, rate limits, tests); 08 = email verification, forgot/reset, password change, `PATCH /users/me`, preferences endpoints, account deletion, mailer; 09 = web screens, guards, shell, toasts, Lesson 04. Zips 07 and 08 were reported green by the owner (no output pasted). Zip 09 (web) is written and awaiting verification.
 
 Backend: `User`, `UserSession`, `UserPreference`, reset/verification token models; register, login, logout, me, forgot/reset password, verify email; change password; `PATCH /users/me`; auth + CSRF + origin middleware; rate limits; account deletion (media deletion hooks arrive with later stages).
-Frontend: login/register/forgot/reset/verify screens (React Hook Form + Zod), session bootstrap via `/auth/me`, route guards, app shell (a top navigation bar listing only existing pages, per S6; the sidebar/bottom-nav layout arrives with Stage 2), profile edit, settings (password, delete account).
+Frontend: login/register/forgot/reset/verify screens (React Hook Form + Zod), session bootstrap via `/auth/me`, route guards, app shell (a top navigation bar listing only existing pages, per S6; the sidebar/bottom-nav layout arrives with Stage 5, decision S16), profile edit, settings (password, delete account).
 Tests: registration/login/logout; hash verification; session expiry/revocation; CSRF rejection; unauthenticated 401s; rate limiting; form tests; guard tests.
 
 *Acceptance (Master Prompt):* create account; log in/out; protected endpoints reject anonymous requests; no access to another user's private profile settings.
 
 ## Stage 2: Personal Library
+
+**Delivered as four zips (decisions S15-S20):** 11 = API (models + migration with raw SQL, genres/tags/media endpoints, tests); 12 = fix of one foreign-key rule and 13 = fix of search wildcards, both found by the owner's first test runs; 14 = web (Library page, add/edit form, grid/list view with the `defaultLibraryView` preference). No dates on titles (S15); no activity events (moved to Stage 5); no poster (Stage 3); filters limited as in S16.
 
 Backend: `Media`, `Genre`, `MediaGenre`, `Tag`, `MediaTag`; media CRUD; genres/tags endpoints; URL validator; rating rules; ownership enforcement; activity events (basic).
 Frontend: Library page (grid/list), `MediaCard`/`MediaRow`, add/edit drawer, genre/tag pickers, rating control, status labels per type, delete confirmation, empty/error/loading states.

@@ -1,6 +1,6 @@
 # Database Schema
 
-> **Status: PLANNED DESIGN.** No migration exists yet. The Prisma code below is a design sketch and will be finalised (and may be adjusted) in Stage 0A/1/2 as models are introduced. Models are added to `schema.prisma` **stage by stage**, not all at once.
+> **Status: DESIGN + PROGRESS.** Migrations `init` (0A), `auth` (Stage 1) and `media` (Stage 2, zip 11) exist on the owner's machine; §9 says what is implemented. The Prisma code below is a design sketch and will be finalised (and may be adjusted) in Stage 0A/1/2 as models are introduced. Models are added to `schema.prisma` **stage by stage**, not all at once.
 
 ## 1. Design principles
 
@@ -416,7 +416,7 @@ Predefined genres (global): Action, Adventure, Comedy, Drama, Fantasy, Horror, M
 |---|---|---|
 | User (full columns), Genre (no case-insensitive unique index yet) | **Stage 0A** | **Implemented, verified by owner (Stage 0A)** |
 | UserSession, UserPreference (3 columns; `dashboardWidgets` comes in Stage 5), PasswordResetToken, EmailVerificationToken | Stage 1 (zip 07, migration `auth`) | Migrated by the owner (zip 07 reported green). Token tables are used from zip 08 |
-| Media, MediaGenre, Tag, MediaTag; Genre partial unique indexes (raw SQL via `migrate dev --create-only`) | Stage 2 | Planned |
+| Media, MediaGenre, Tag, MediaTag; Genre partial unique indexes, Tag unique index and Media CHECK constraints (raw SQL appended to the `media` migration, made with `--create-only`) | Stage 2 (zip 11) | Written, **UNVERIFIED**. Differences from the sketch above: no `dateStarted`/`dateCompleted` (decision S15), no poster columns (Stage 3), no `@@unique([id, userId])` (added in Stage 5 with the composite foreign keys), `MediaGenre.genre` is `Cascade` not `Restrict` (S19; zip 12 corrected an earlier wrong `NoAction`, migration `genre_link_cascade`), no `title` search index (Stage 6). The `media` migration also adds the CHECK `customTypeLabel IS NULL OR mediaType = 'OTHER'` |
 | PendingAssetDeletion | Stage 3 | Planned |
 | MediaProgress, KeyMoment, Soundtrack | Stage 4 | Planned |
 | Collection, CollectionItem, ActivityEvent | Stage 5 | Planned |

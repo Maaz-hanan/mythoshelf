@@ -1,5 +1,6 @@
 // Models are added stage by stage; see docs/DATABASE_SCHEMA.md.
 // Stage 0A: User, Genre. Stage 1: sessions, preferences, reset/verification tokens.
+// Stage 2: Media, MediaGenre, Tag, MediaTag (+ raw-SQL indexes and CHECKs in the `media` migration).
 
 generator client {
   provider = "prisma-client"
@@ -20,6 +21,23 @@ enum LibraryView {
   LIST
 }
 
+enum MediaType {
+  MOVIE
+  TV_SHOW
+  ANIME
+  MANGA
+  MANHWA
+  OTHER
+}
+
+enum MediaStatus {
+  PLANNED
+  IN_PROGRESS
+  ON_HOLD
+  COMPLETED
+  DROPPED
+}
+
 model User {
   id                    String     @id @default(uuid()) @db.Uuid
   username              String     @unique // stored lowercase
@@ -35,6 +53,8 @@ model User {
   updatedAt             DateTime   @updatedAt
 
   genres                 Genre[]
+  media                  Media[]
+  tags                   Tag[]
   sessions               UserSession[]
   preference             UserPreference?
   passwordResetTokens    PasswordResetToken[]
@@ -47,10 +67,76 @@ model Genre {
   ownerId   String?  @db.Uuid // NULL = predefined (global) genre
   createdAt DateTime @default(now())
 
-  owner User? @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner User?        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  media MediaGenre[]
 
   @@index([ownerId])
-  // Case-insensitive uniqueness (partial unique indexes) is added in Stage 2.
+  // Case-insensitive uniqueness is NOT expressible in Prisma. The `media` migration adds two partial unique
+  // indexes by raw SQL: genre_global_name_uq (ownerId IS NULL) and genre_owner_name_uq (ownerId IS NOT NULL).
+}
+
+/// A title saved by one user. Every query filters by userId: a title belongs to its owner only.
+/// dateStarted/dateCompleted are intentionally absent (owner decision S15); poster columns arrive in Stage 3.
+model Media {
+  id              String      @id @default(uuid()) @db.Uuid
+  userId          String      @db.Uuid
+  title           String
+  mediaType       MediaType
+  customTypeLabel String? // only when mediaType = OTHER (CHECK in the migration)
+  description     String?
+  releaseYear     Int? // CHECK 1888..2100 (migration)
+  personalRating  Decimal?    @db.Decimal(3, 1) // CHECK 0..10 (migration). NULL = unrated, never 0
+  status          MediaStatus @default(PLANNED)
+  sourceUrl       String?
+  personalNotes   String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  user   User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  genres MediaGenre[]
+  tags   MediaTag[]
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, updatedAt(sort: Desc)])
+  @@index([userId, mediaType])
+  @@index([userId, status])
+}
+
+model MediaGenre {
+  mediaId String @db.Uuid
+  genreId String @db.Uuid
+
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  // Cascade: deleting a genre removes only its LINKS, never the titles. (Restrict and NoAction both made deleting a
+  // user fail when their titles used their own custom genre: tested, see DECISIONS S19.) "Do not delete a genre
+  // that is in use" is an application rule for the future DELETE /genres/:id (409 + usageCount unless force).
+  genre Genre @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([mediaId, genreId])
+  @@index([genreId])
+}
+
+model Tag {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  name      String // case-insensitive unique per user: raw-SQL index tag_owner_name_uq in the migration
+  createdAt DateTime @default(now())
+
+  user  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  media MediaTag[]
+
+  @@index([userId])
+}
+
+model MediaTag {
+  mediaId String @db.Uuid
+  tagId   String @db.Uuid
+
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  tag   Tag   @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([mediaId, tagId])
+  @@index([tagId])
 }
 
 model UserPreference {

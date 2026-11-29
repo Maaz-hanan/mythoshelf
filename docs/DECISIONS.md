@@ -125,6 +125,17 @@ Cost of A: a little extra build config in Stage 0 (I will handle it and explain 
 | S13 | Forgot-password always shows the same "If an account exists..." message; field-level server errors are shown under the field, everything else in one alert above the form |
 | S14 | Forms use React Hook Form 7 + `zodResolver` over the shared field schemas from `@mythoshelf/contracts`; the browser check is a convenience, the server is the authority |
 
+### Stage 2 decisions (owner, 2026-11-29; "go with your recommendation" plus one change)
+
+| ID | Decision |
+|---|---|
+| S15 | **No dates on titles.** Owner: "no need to give dates, nobody remembers when we completed a show or movie, just give progress as ongoing or completed." So `dateStarted` and `dateCompleted` are **not** in the schema, API or UI. This is an owner-directed deviation from PRD §3.1 (optional date fields), §2.3 (completion-date filter, "recently completed" sort) and §11.3. The PRD file is untouched. `createdAt`/`updatedAt` remain ("date added", "recently added/updated"). If the owner wants completion history later (statistics, "recently completed"), add nullable columns by migration (option: the server stamps the date when status becomes Completed, no input needed) |
+| S16 | **Stage 2 scope:** paging; sorts recentlyAdded, recentlyUpdated, titleAsc, ratingDesc, ratingAsc; filters type, status, genre, tag; search of title + genre name + tag name (case-insensitive substring). Rating/date/completion/collection filters and fast (trigram) search stay in Stage 6. `ActivityEvent` moves from Stage 2 to **Stage 5** (nothing reads it before the dashboard; the plan and the schema doc disagreed). Navigation stays a top bar (wraps on phones); sidebar + mobile bottom bar come in Stage 5. No status automation: the user sets status; automation from progress arrives in Stage 4 |
+| S17 | **Genres and tags:** predefined genres plus custom genres created on the spot (`POST /genres`); tags are created by sending `tagNames` with a title (case-insensitive, first spelling wins). No delete/rename/merge for genres or tags yet (later settings page). `GET /genres`, `GET /tags` only |
+| S18 | **Statuses:** the API keeps the five values in the PRD/enum (Planned, In progress, On hold, Completed, Dropped). OPEN: the owner said "ongoing or completed, that's it"; whether the web form should offer only those two is asked before zip 12. Nothing in the API has to change either way |
+| S19 | `MediaGenre.genre` uses `onDelete: Cascade` (not the `Restrict` of DATABASE_SCHEMA §5). **History:** zip 11 used `NoAction`, reasoning it would be checked after the media cascade; the owner's test run (2026-11-30) proved that wrong: PostgreSQL still refused to delete a user whose titles used their own custom genre (`MediaGenre_genreId_fkey`), which would also have broken account deletion. Fixed in zip 12 (migration `genre_link_cascade`). Deleting a genre now removes only its links, never titles; the rule "a genre in use needs confirmation" is an application rule for the future `DELETE /genres/:id` (409 with `usageCount` unless `?force=true`, as already specified) |
+| S20 | Another user's title, an unknown id and a malformed id all answer **404** (never 403, never a database error). List `pageSize` max is 50 (API spec §1.4). Unknown query parameters and unknown body fields are 400 |
+
 ## Decision log
 
 | Date | Decision | Result |
@@ -136,4 +147,5 @@ Cost of A: a little extra build config in Stage 0 (I will handle it and explain 
 | 2026-11-28 | Installed MSW resolved to **3.0.8** (newer than the author assumed): test setup changed `onUnhandledRequest` → `onUnhandledFrame`; the web install's first command had to be re-run (lockfile did not know the new workspace) | Applied; recorded in DEPENDENCIES.md |
 | 2026-11-28 | Stage 1 decisions S1-S8 approved by owner | Applied from zip 07 |
 | 2026-11-29 | S9 (zip 08) and S10-S14 (zip 09) recorded; the owner reported zips 07 and 08 green (no output pasted) | Applied |
+| 2026-11-29 | Stage 2 plan answered: recommendations accepted; S15 (no dates) replaces recommendation 4A; S16-S20 recorded | Applied from zip 11; S19 corrected in zip 12 |
 | 2026-11-27 | Prisma pinned to **major 7** (Prisma 8 now exists; 7 is still supported and documented, driver adapter required) | Accepted by agent; revisit before Stage 8 |

@@ -145,7 +145,22 @@ Implemented and verified in **Stage 0A** (tests in `apps/api/tests`):
 
 **Known limitation:** a verified email address cannot be changed yet (no change-email flow).
 
-**Not yet implemented** (planned for the stated stage): ownership checks on library data, ownership checks, URL validation (Stage 2), upload controls (Stage 3), share tokens and public projections (Stage 7), CSP tuned for the web app (Stage 8).
+### Stage 2 library controls (zip 11, UNVERIFIED until the owner pastes passing tests)
+
+| Control | Where |
+|---|---|
+| Every media/tag/genre query starts from the session's `userId` (`currentUserId(req)`), never from the body or URL; `PATCH` and `DELETE` repeat `userId` in the write itself | `modules/media/media.service.ts` |
+| Another user's title, an unknown id and a malformed id all answer 404, so ids cannot be probed (this class of bug is called IDOR or BOLA) | `utils/ids.ts`, tests in `tests/media.test.ts` |
+| Request bodies are `.strict()`: `userId`, `id`, `createdAt`, dates... are rejected, not ignored (mass assignment) | `packages/contracts/src/media.ts` |
+| Genres must be predefined or the caller's own; tags are resolved inside the caller's own tags only | `genres.service.ts`, `tags.service.ts` |
+| Source links: http(s) only; `javascript:`, `data:`, `file:`, `vbscript:`, `ftp:`, protocol-relative, spaces/control characters and `user:pass@` are refused. The web app must still render links with `rel="noopener noreferrer"` and `target="_blank"` | `isSafeSourceUrl` in contracts |
+| Database backstops: CHECK on rating 0-10, year 1888-2100 and custom label only for Other; case-insensitive unique indexes for genres and tags | `media` migration, `tests/mediaDatabase.test.ts` |
+| Responses use explicit allow-lists (no `userId`, no internal columns) and `Cache-Control: no-store` | `media.serializers.ts`, routers |
+| Unknown query parameters are a 400, so a typo never silently returns an unfiltered list | `mediaListQuerySchema` |
+
+Search text is escaped before it reaches `LIKE` (`utils/search.ts`): the owner's first test run VERIFIED that Prisma's `contains` does **not** escape `%`/`_` (searching `%` matched every title), and an unescaped lone `\` would be a database error. Fixed in zip 13; tests `treats % and _ ...` and `searches for a backslash ...`. Per-user quotas (maximum titles, tags, custom genres) are not implemented; planned for Stage 8.
+
+**Not yet implemented** (planned for the stated stage): upload controls (Stage 3), share tokens and public projections (Stage 7), CSP tuned for the web app (Stage 8).
 
 ## 10. Reporting
 

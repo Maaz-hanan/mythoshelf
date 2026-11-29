@@ -81,6 +81,9 @@ Health check: `curl http://localhost:4000/api/v1/health` → `{"data":{"status":
 | `WEB_ORIGIN` | allowed browser origin(s), comma-separated |
 | `DATABASE_URL` | development database |
 | `TEST_DATABASE_URL` | test database; **must differ** from `DATABASE_URL` and contain "test" (tests refuse to run otherwise) |
+| `SESSION_TTL_DAYS` | optional, default 30: absolute session lifetime |
+| `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM` | optional; defaults match Mailpit (`localhost:1025`). Read the emails Mailpit catches at http://localhost:8025 |
+| `APP_BASE_URL` | optional; base of links in emails, defaults to the first `WEB_ORIGIN` |
 
 Later stages add Cloudinary, session and SMTP variables.
 

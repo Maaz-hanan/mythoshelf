@@ -43,6 +43,8 @@
 
 ## Stage 1: Authentication and Profiles
 
+**Delivered as three zips (decision S7):** 07 = API auth core (register, login, logout, me, sessions, CSRF/origin, rate limits, tests); 08 = email verification, forgot/reset, password change, `PATCH /users/me`, preferences endpoints, account deletion, mailer; 09 = web screens, guards, shell, toasts, Lesson 04. Zip 07 reported green by the owner. Zip 08 is written and awaiting verification.
+
 Backend: `User`, `UserSession`, `UserPreference`, reset/verification token models; register, login, logout, me, forgot/reset password, verify email; change password; `PATCH /users/me`; auth + CSRF + origin middleware; rate limits; account deletion (media deletion hooks arrive with later stages).
 Frontend: login/register/forgot/reset/verify screens (React Hook Form + Zod), session bootstrap via `/auth/me`, route guards, app shell (sidebar + mobile bottom nav), profile edit, settings (password, delete account).
 Tests: registration/login/logout; hash verification; session expiry/revocation; CSRF rejection; unauthenticated 401s; rate limiting; form tests; guard tests.

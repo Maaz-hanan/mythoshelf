@@ -1,6 +1,6 @@
 # API Specification
 
-> **Status: PLANNED CONTRACT.** No endpoint is implemented yet. Each stage marks its endpoints as implemented in §14. Field-level schemas live as Zod schemas in code (`packages/contracts` if D5=A) and will be mirrored here as they are built.
+> **Status: PLANNED CONTRACT.** Only `/health` is verified by the owner. Stage 1 endpoints from zip 07 (register, login, logout, me) were reported all-green by the owner (no output pasted). Zip 08 endpoints are written but **UNVERIFIED** until the owner pastes passing test output. Each stage marks its endpoints in §14. Field-level schemas live as Zod schemas in code (`packages/contracts` if D5=A) and will be mirrored here as they are built.
 
 Base URL: `/api/v1`. JSON only. UTF-8.
 
@@ -17,7 +17,9 @@ Base URL: `/api/v1`. JSON only. UTF-8.
 
 - Cookie: `mythoshelf_sid` (HttpOnly, Secure in prod, SameSite=Lax).
 - CSRF token is returned by `GET /auth/me` and login/register responses (`data.csrfToken`).
-- All unsafe methods (incl. public ones like login) must carry an allowed `Origin`, else `403 CSRF_INVALID`.
+- All unsafe methods (incl. public ones like login) must carry an allowed `Origin`, else `403 CSRF_INVALID`. **A request with no `Origin` header is refused too** (decision 2026-11-28); curl needs `-H 'Origin: http://localhost:5173'`.
+- Request bodies of the auth endpoints are validated with `.strict()` Zod schemas: unknown fields give `400`.
+- Auth responses carry `Cache-Control: no-store`.
 - The user's identity always comes from the session. No endpoint accepts a `userId` to act on someone's behalf.
 
 ### 1.2 Success envelope
@@ -44,6 +46,7 @@ Deletes return `204 No Content`. Creates return `201`.
 | 400 | `VALIDATION_ERROR` | Body/query/param failed Zod validation (incl. disallowed fields for the media type) |
 | 401 | `UNAUTHENTICATED` | No/expired/revoked session; bad login credentials use `INVALID_CREDENTIALS` |
 | 401 | `INVALID_CREDENTIALS` | Login failed (same message for unknown email and wrong password) |
+| 400 | `INVALID_TOKEN` | Password-reset or email-verification token is unknown, used or expired (zip 08; decision 2026-11-28) |
 | 403 | `CSRF_INVALID` | Missing/invalid CSRF token or disallowed Origin |
 | 403 | `FORBIDDEN` | Authenticated but action not allowed (e.g. email not verified for a gated action) |
 | 404 | `NOT_FOUND` | Doesn't exist **or isn't yours / isn't public** (existence is never leaked) |
@@ -256,7 +259,8 @@ Confirmation happens when the asset reference is saved (`PATCH /media/:id`, `PAT
 | Group | Stage | State |
 |---|---|---|
 | Health | 0A | Implemented, verified by owner (Stage 0A) |
-| Auth, users/me | 1 | Planned |
+| `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | 1 (zip 07) | Written, **UNVERIFIED** (awaiting owner's test output) |
+| `POST /auth/verify-email`, `/auth/resend-verification`, `/auth/forgot-password`, `/auth/reset-password`; `PATCH /users/me`, `PATCH /users/me/password`, `GET`/`PATCH /users/me/preferences`, `DELETE /users/me` | 1 (zip 08) | Written, **UNVERIFIED** |
 | Genres, tags, media CRUD/list | 2 | Planned |
 | Uploads, poster | 3 | Planned |
 | Progress, moments, soundtracks | 4 | Planned |

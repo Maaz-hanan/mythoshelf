@@ -1,5 +1,5 @@
-// Stage 0A schema: only what the foundation needs (User + Genre).
-// Other models are added stage by stage; see docs/DATABASE_SCHEMA.md.
+// Models are added stage by stage; see docs/DATABASE_SCHEMA.md.
+// Stage 0A: User, Genre. Stage 1: sessions, preferences, reset/verification tokens.
 
 generator client {
   provider = "prisma-client"
@@ -13,6 +13,11 @@ datasource db {
 enum Visibility {
   PRIVATE
   PUBLIC
+}
+
+enum LibraryView {
+  GRID
+  LIST
 }
 
 model User {
@@ -29,7 +34,11 @@ model User {
   createdAt             DateTime   @default(now())
   updatedAt             DateTime   @updatedAt
 
-  genres Genre[]
+  genres                 Genre[]
+  sessions               UserSession[]
+  preference             UserPreference?
+  passwordResetTokens    PasswordResetToken[]
+  emailVerificationTokens EmailVerificationToken[]
 }
 
 model Genre {
@@ -42,4 +51,58 @@ model Genre {
 
   @@index([ownerId])
   // Case-insensitive uniqueness (partial unique indexes) is added in Stage 2.
+}
+
+model UserPreference {
+  userId             String      @id @db.Uuid
+  showPosters        Boolean     @default(true)
+  defaultLibraryView LibraryView @default(GRID)
+  publicStatsEnabled Boolean     @default(false)
+  // dashboardWidgets (Json) is added in Stage 5, when the dashboard exists.
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model UserSession {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  tokenHash  String    @unique // sha256 of the cookie token; the token itself is never stored
+  csrfToken  String // random per session, sent back by the browser in X-CSRF-Token
+  userAgent  String? // truncated
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+  expiresAt  DateTime
+  revokedAt  DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime // about 1 hour
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  email     String // the address being verified
+  tokenHash String    @unique
+  expiresAt DateTime // about 24 hours
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

@@ -101,6 +101,20 @@ Cost of A: a little extra build config in Stage 0 (I will handle it and explain 
 
 ---
 
+## Stage 1 decisions (owner approved "go with your recommendations" on 2026-11-28)
+
+| ID | Decision |
+|---|---|
+| S1 | Email verification is **non-blocking**: banner + resend; nothing gated in Stage 1. Revisit gating public sharing at Stage 7 |
+| S2 | Sessions last **30 days absolute** (not extended on use); `lastSeenAt` refreshed at most every 5 min |
+| S3 | Passwords: 10-128 chars, no composition rules, reject common list / own email or username / one repeated character |
+| S4 | Usernames: trimmed + lowercased, `^[a-z0-9_]{3,30}$`, reserved list in `packages/contracts/src/auth.ts`; changing a username is allowed |
+| S5 | `UserPreference` table and endpoints exist from Stage 1, but each setting appears in the UI only when it does something (`showPosters` Stage 3, library view Stage 2, `profileVisibility` toggle Stage 7) |
+| S6 | App shell nav lists only pages that exist (Home, Profile, Settings); `/` shows a welcome message + the health card, no fake stats |
+| S7 | Stage 1 is delivered as three zips: 07 auth core (API), 08 recovery + account (API), 09 web |
+| S9 | Zip 08: reset and verification links are single-use, newest-only; reset revokes all sessions; password change keeps the current session; wrong current password is a 400 (not 401); email change deferred |
+| S8 | Missing `Origin` on unsafe methods is refused; new error code `INVALID_TOKEN`; login limiter keyed by (IP, email); weak argon2 cost only in tests; no email change flow yet; `trust proxy` deferred to Stage 8 |
+
 ## Decision log
 
 | Date | Decision | Result |
@@ -110,4 +124,5 @@ Cost of A: a little extra build config in Stage 0 (I will handle it and explain 
 | 2026-11-27 | `npm audit` high findings traced to `effect` (via prisma → @prisma/config). Rejected `npm audit fix --force` (downgrades Prisma to 6). Applied `overrides.effect = ^3.22.1`; aligned `@types/node` to 22 | Applied; see DEPENDENCIES.md |
 | 2026-11-27 | Frontend choices for Stage 0B: React Router **data mode**, Tailwind **v4** (Vite plugin, `@theme` tokens), TanStack Query, Motion, MSW for test network mocking; toast + jsx-a11y deferred | Applied; see IMPLEMENTATION_PLAN 0B |
 | 2026-11-28 | Installed MSW resolved to **3.0.8** (newer than the author assumed): test setup changed `onUnhandledRequest` → `onUnhandledFrame`; the web install's first command had to be re-run (lockfile did not know the new workspace) | Applied; recorded in DEPENDENCIES.md |
+| 2026-11-28 | Stage 1 decisions S1-S8 approved by owner | Applied from zip 07 |
 | 2026-11-27 | Prisma pinned to **major 7** (Prisma 8 now exists; 7 is still supported and documented, driver adapter required) | Accepted by agent; revisit before Stage 8 |

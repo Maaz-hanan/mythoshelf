@@ -89,7 +89,7 @@ Small things already in the code:
 - **Vitest + jsdom**: jsdom is a fake browser running in Node, so tests are fast.
 - **React Testing Library** queries the page *the way a user perceives it*: `getByRole("button", { name: "Try again" })`, not by CSS class. If a test can find your button by role and name, a screen reader probably can too. Tests double as an accessibility check.
 - **MSW (Mock Service Worker)** fakes the *network*, not our functions. Our real client code runs untouched; only the answer from "the server" is scripted (`HttpResponse.error()` simulates a dead API). Mocking at the boundary means tests exercise nearly everything.
-- `onUnhandledRequest: "error"` makes any unexpected request fail the test, so hidden network calls can't sneak in.
+- `onUnhandledFrame: "error"` makes any unexpected request fail the test, so hidden network calls can't sneak in. (MSW 3 renamed this option from `onUnhandledRequest`; older tutorials still show the old name.)
 
 ## 10. Try it yourself
 

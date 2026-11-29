@@ -53,13 +53,25 @@ zod 4.6.7.
 | typescript-eslint | 8.74.0 |
 | eslint-config-prettier | 10.1.9 |
 | prettier | 3.10.1 |
-| eslint-plugin-react-hooks | added in Stage 0B; version not yet recorded |
+| eslint-plugin-react-hooks | 7.1.1 (from the lockfile in the handoff bundle) |
 
 TypeScript 6 note: every `tsconfig.json` lists its `types` explicitly (`["node"]`, `["vite/client", "node"]`); never rely on automatic inclusion of `@types/*`.
 
 ## Not installed yet (do not assume anything about them)
 
-React Hook Form (+ resolver), Playwright, argon2, cookie handling libs, Cloudinary SDK, a toast library or custom toast. Their versions will be chosen and recorded when each stage installs them.
+React Hook Form (+ resolver), Playwright, nodemailer, Cloudinary SDK, a toast library or custom toast. Their versions will be chosen and recorded when each stage installs them.
+
+## Added for Stage 1 (zip 07): versions to be recorded after the owner installs
+
+| Package | Workspace | Why | Docs read |
+|---|---|---|---|
+| argon2 | api | argon2id password hashing (README: default algorithm argon2id, Node >= 22, prebuilt binaries incl. macOS ARM64) | node-argon2 README on GitHub; the wiki with option defaults was not read, so cost parameters are set explicitly in code |
+| cookie-parser | api | fills `req.cookies` (Express 5 does not) | expressjs.com middleware page; it does not state Express 5 compatibility, so the tests are the proof |
+| @types/cookie-parser | api (dev) | types | same page |
+| nodemailer | api | SMTP client for verification/reset emails (Mailpit in dev). Zip 08 | nodemailer.com SMTP page: `createTransport({ host, port, secure })`, `secure:false` upgrades via STARTTLS when offered. The page does not say whether the package ships types |
+| @types/nodemailer | api (dev) | hedge for types, since the docs read did not settle it. Remove if `npm ls` shows nodemailer ships its own | jsdocs.io listing (typed `createTransport`, `SendMailOptions`) |
+
+Observed in the owner's bundle on 2026-11-28 (from `package-lock.json`): eslint-plugin-react-hooks **7.1.1**, express 5.3.0, express-rate-limit 8.x (`ipKeyGenerator` is exported and used for IP-based keys).
 
 ## `apps/web` (`@mythoshelf/web`): installed in Stage 0B
 

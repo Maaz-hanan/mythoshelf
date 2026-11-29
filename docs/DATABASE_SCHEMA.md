@@ -415,7 +415,7 @@ Predefined genres (global): Action, Adventure, Comedy, Drama, Fantasy, Horror, M
 | Model | Introduced in | State |
 |---|---|---|
 | User (full columns), Genre (no case-insensitive unique index yet) | **Stage 0A** | **Implemented, verified by owner (Stage 0A)** |
-| UserSession, UserPreference, reset/verification tokens | Stage 1 | Planned |
+| UserSession, UserPreference (3 columns; `dashboardWidgets` comes in Stage 5), PasswordResetToken, EmailVerificationToken | Stage 1 (zip 07, migration `auth`) | Migrated by the owner (zip 07 reported green). Token tables are used from zip 08 |
 | Media, MediaGenre, Tag, MediaTag; Genre partial unique indexes (raw SQL via `migrate dev --create-only`) | Stage 2 | Planned |
 | PendingAssetDeletion | Stage 3 | Planned |
 | MediaProgress, KeyMoment, Soundtrack | Stage 4 | Planned |

@@ -118,7 +118,34 @@ Implemented and verified in **Stage 0A** (tests in `apps/api/tests`):
 | Frontend validates every API response against the shared Zod contract and never shows raw server/SQL errors (one `ApiError` shape) | `apps/web/src/api/client.ts`, `client.test.ts` |
 | Dev setup is same-origin through the Vite proxy (no cross-origin cookie exposure) | `apps/web/vite.config.ts` |
 
-**Not yet implemented** (planned for the stated stage): sessions, password hashing, CSRF/Origin checks (Stage 1), ownership checks, URL validation (Stage 2), upload controls (Stage 3), share tokens and public projections (Stage 7), CSP tuned for the web app (Stage 8).
+### Delivered in zip 07 (Stage 1 auth core): UNVERIFIED until the owner pastes passing output
+
+| Control | Where |
+|---|---|
+| argon2id password hashing, explicit cost parameters (19 MiB, 2 passes, 1 lane; weak only when `NODE_ENV=test`) | `src/utils/password.ts` |
+| Password policy: 10-128 chars, not common, not own email/username, not one repeated character. **The common list is a hand-written stopgap**; replace it with a real public list | `src/modules/auth/passwordPolicy.ts`, `src/data/common-passwords.txt` |
+| Server-side sessions: 256-bit token, only its sha256 stored; HttpOnly + SameSite=Lax cookie (`Secure` in production); 30-day absolute expiry; new session on every login; revoke on logout; hourly purge of dead sessions | `src/modules/auth/session.service.ts`, `auth.routes.ts`, `server.ts` |
+| CSRF layer 1: allowed `Origin` required on every unsafe method (missing = refused) | `src/middleware/originCheck.ts` |
+| CSRF layer 2: `X-CSRF-Token` must equal the session's token (constant-time compare) | `src/middleware/auth.ts` |
+| Generic login failure + dummy hash so unknown emails cost the same time as wrong passwords | `src/modules/auth/auth.service.ts` |
+| Login lockout: 10 failed attempts / 15 min per (IP, email); sign-up 10 / hour per IP | `src/middleware/authRateLimit.ts` |
+| Strict request schemas (unknown keys rejected); owner-user serializer is an allow-list | `packages/contracts/src/auth.ts`, `auth.serializers.ts` |
+
+### Delivered in zip 08: UNVERIFIED until the owner pastes passing output
+
+| Control | Where |
+|---|---|
+| Email verification (24 h, single use, only the newest link works, bound to the address) and password reset (1 h, single use, newest link only); only token hashes stored; tokens claimed atomically | `modules/auth/token.service.ts` |
+| forgot-password always answers 202 and sends the mail without waiting, so neither the answer nor its timing reveals whether an account exists | `token.service.ts`, `auth.routes.ts` |
+| Reset revokes every session; password change revokes all other sessions; a weak new password is refused before a reset link is consumed | `token.service.ts`, `users.service.ts` |
+| Re-checking the password of a logged-in user (change password, delete account) is limited to 10 failures per 15 min per user; mail-sending endpoints 5/hour per IP | `middleware/authRateLimit.ts` |
+| `PATCH /users/me` accepts only displayName, bio, username, profileVisibility (strict schema); email, id and verification state cannot be set | `contracts/src/auth.ts` |
+| Account deletion needs the password and cascades to every owned row | `users.service.ts` |
+| A mail outage never fails registration or reveals account existence (errors are logged without the address) | `modules/mail/mailer.ts` |
+
+**Known limitation:** a verified email address cannot be changed yet (no change-email flow).
+
+**Not yet implemented** (planned for the stated stage): ownership checks on library data, ownership checks, URL validation (Stage 2), upload controls (Stage 3), share tokens and public projections (Stage 7), CSP tuned for the web app (Stage 8).
 
 ## 10. Reporting
 

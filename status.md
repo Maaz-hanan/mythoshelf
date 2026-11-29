@@ -3,11 +3,13 @@
 > **Every zip delivery includes an updated copy of this file.**
 > If you are an AI agent picking this project up: read this file first, then follow "How to resume".
 
-**Last updated:** 2026-11-28 · **Last delivery:** `mythoshelf-06-handoff.zip`
+**Last updated:** 2026-11-28 · **Last delivery:** `mythoshelf-08-stage1-recovery-account.zip` (written by the second agent; **UNVERIFIED** until the owner pastes output)
 
 ---
 
 ## 0. Handoff briefing (read this first if you are a new agent)
+
+> **Update 2026-11-28:** the handoff happened. The new agent read everything, the owner approved the Stage 1 plan (decisions S1-S8 in `docs/DECISIONS.md`) and zip 07 was written. The package.json files, lockfile and the `init` migration were seen in the handoff bundle (the "never saw them" notes below are outdated). The agent's sandbox has **no network, no Docker, no Postgres**: it cannot run tests, so everything it writes is unverified until the owner pastes output.
 
 The owner is switching AI agents. A ready-made prompt for the new agent is in `docs/HANDOFF_PROMPT.md`; the owner pastes it together with a bundle of the project files. If you are that new agent, follow the prompt: first reply = summary + questions + Stage 1 plan, **no code**.
 
@@ -76,6 +78,7 @@ Inspect before changing · architecture before code · no fake functionality · 
 
 | Item | State |
 |---|---|
+| Stage 1 | **In progress.** Zip 07 (API auth core): owner replied "all green" (no output pasted, so recorded as owner-reported). Zip 08 (verification, reset, profile, password, preferences, delete account) written, awaiting output. Zip 09 (web) not started. |
 | Phase | **Stages 0A and 0B complete.** Owner-verified on 2026-11-28: `npm run typecheck`, `npm test` (13 API + 15 web tests), `npm run lint`, `npm run build -w @mythoshelf/web`, `npm audit` (0 vulnerabilities). **Not yet confirmed by the owner:** visually opening http://localhost:5173 in the browser. Next: Stage 1. |
 | Web app | `apps/web` runs and is tested: Vite 8 + React 19 + TS + Tailwind 4 tokens, React Router 7 data mode, TanStack Query 5, Zod-validated API client (`ApiError`), live health card, Vitest + RTL + MSW 3 tests. Root ESLint has react-hooks rules and bans `dangerouslySetInnerHTML`. |
 | Open items | (1) Owner to open the app in the browser and confirm the System status card shows "API and database are running." (2) Build warns about a 567 kB JS chunk: harmless now, address with lazy routes in Stage 8. (3) `eslint-plugin-react-hooks` version unrecorded. |
@@ -93,7 +96,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done and verified
 | Planning | PRD, architecture, DB schema, API spec, security, plan, setup docs | ✅ approved 2026-11-27 (D1–D5 → recommendations) |
 | 0A | Repo, API skeleton, Prisma, Postgres, health check, API tests | ✅ verified by owner |
 | 0B | Web skeleton, Tailwind, design tokens, proxy to API, web tests | ✅ verified by owner (automated checks; browser look pending) |
-| 1 | Auth and profiles | ⬜ |
+| 1 | Auth and profiles (07 auth core: written, unverified; 08, 09: not started) | 🟨 |
 | 2 | Personal library (media, genres, tags, ratings, source links) | ⬜ |
 | 3 | Image uploads (Cloudinary) and media detail page | ⬜ |
 | 4 | Progress, key moments, soundtracks | ⬜ |
@@ -139,7 +142,9 @@ apps/web/
        features/status/{HealthStatus.tsx,queries.ts,HealthStatus.test.tsx}
        lib/{cn,queryClient}.ts   routes/{router.tsx,HomePage.tsx,NotFoundPage.tsx,router.test.tsx}
        styles/index.css   test/{setup.ts,server.ts,render.tsx}
-apps/api/
+apps/api/   (zip 07 adds: config/constants.ts, data/common-passwords.txt, middleware/{auth,authRateLimit,originCheck,validate}.ts,
+             modules/auth/{auth.routes,auth.service,auth.serializers,session.service,passwordPolicy}.ts, utils/{password,tokens}.ts,
+             tests/{helpers,auth.test,security.test}.ts; packages/contracts/src/auth.ts)
   package.json tsconfig.json vitest.config.ts prisma.config.ts .env.example
   prisma/ schema.prisma seed.ts            (+ migrations/ created locally by owner)
   src/ app.ts server.ts
@@ -161,9 +166,11 @@ See "Current state". External services: PostgreSQL + Mailpit via Docker (no acco
 
 ## 8. Next actions
 
-1. **Owner:** run `npm run db:up`, `npm run dev:api` (tab 1), `npm run dev:web` (tab 2); open http://localhost:5173 and confirm the status card; try the exercises in Lesson 03 (stop the API, stop the DB, DevTools Network tab). Optionally answer the check questions in lessons 01-03.
-2. **New agent: follow `docs/HANDOFF_PROMPT.md` (first reply = summary, questions, capabilities, Stage 1 plan; no code until the owner approves).** Respond to any lesson answers. Then **present the Stage 1 plan first** (no code until the owner agrees) and flag decisions: is email verification blocking (recommended: not blocking in MVP, show a "verify your email" banner), session lifetime (proposed 30 days), password rules (min 10 chars + common-password check), username rules (`[a-z0-9_]{3,30}`, reserved list).
-3. **Agent:** deliver **Stage 1 (auth and profiles)** as `mythoshelf-07-stage1-auth.zip` with **Lesson 04 (authentication: sessions vs JWT, cookies, password hashing, CSRF, rate limiting)**. Needs: `argon2` + cookie parser in the API, React Hook Form + `@hookform/resolvers` in the web, a toast mechanism, Mailpit for emails (already in Docker Compose), new Prisma models + migration (owner runs `npm run db:migrate -w @mythoshelf/api -- --name auth`). Remember: no `package.json` in zips; versions are in `docs/DEPENDENCIES.md`; check current library docs before using any API from memory (MSW 3 renamed an option and caught us once).
+1. **Owner:** apply zip 08 and run the commands in the delivery message (install nodemailer + @types/nodemailer, typecheck, tests, lint). Paste the output of anything that fails, or the final test summary lines if all is green.
+2. **Owner:** replace the stopgap common-password list with a real one (command in the zip 08 message; if the URL 404s, tell the agent).
+3. **Owner (optional but valuable):** try the flows by hand: register, open Mailpit at http://localhost:8025, read the verification email.
+4. **Agent, after zip 08 is green:** zip 09 (web): API client with CSRF, session bootstrap, route guards, login/register/forgot/reset/verify screens, verification banner, toast, profile and settings pages, app shell. Read current docs for react-hook-form and the Zod 4 resolver first. Lesson 06.
+5. Owner optional: open http://localhost:5173 and confirm the status card; answer the check questions of lessons 01-05.
 
 ## 9. Known issues / notes
 
@@ -184,3 +191,5 @@ See "Current state". External services: PostgreSQL + Mailpit via Docker (no acco
 | `mythoshelf-04-stage0b-web-foundation.zip` | 2026-11-27 | Stage 0B: web app foundation + tests, ESLint react rules, Lesson 03, docs synced (DEPENDENCIES root versions, SETUP, ARCHITECTURE, PLAN, DECISIONS, README) |
 | `mythoshelf-05-stage0b-verified.zip` | 2026-11-28 | Stage 0B verified from owner's output; real web versions recorded; MSW 3 fix (`onUnhandledFrame`) captured in `apps/web/src/test/setup.ts`; SECURITY §9a, SETUP troubleshooting, DECISIONS, PLAN, ARCHITECTURE, README synced |
 | `mythoshelf-06-handoff.zip` | 2026-11-28 | Handoff: briefing section in status.md (verified vs unverified, past mistakes, owner's standing requests), stale lines fixed (0A audit note, daily routine, sandbox note), `docs/HANDOFF_PROMPT.md`, README link; next Stage 1 zip is number 07 |
+| `mythoshelf-07-stage1-auth-core.zip` | 2026-11-28 | Stage 1 API core (UNVERIFIED): contracts (`auth.ts`, `LibraryView`, `INVALID_TOKEN`), Prisma models UserSession/UserPreference/PasswordResetToken/EmailVerificationToken, argon2id hashing, DB sessions in an HttpOnly cookie, Origin + CSRF-token checks, register/login/logout/me, login and sign-up rate limits, session purge, tests, docs sync (decisions S1-S8), Lesson 04 part 1, Lesson 03 MSW fix |
+| `mythoshelf-08-stage1-recovery-account.zip` | 2026-11-29 | Stage 1 API recovery and account (UNVERIFIED): mailer (nodemailer, Mailpit), verify-email, resend-verification, forgot/reset password, `PATCH /users/me`, password change, preferences GET/PATCH, account deletion, token purge, rate limits, tests, Lesson 05 |

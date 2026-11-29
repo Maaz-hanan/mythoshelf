@@ -1,3 +1,4 @@
+import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
@@ -17,6 +18,7 @@ export function createApp() {
   app.use(cors({ origin: env.webOrigins, credentials: true }));
   app.use(globalRateLimiter);
   app.use(express.json({ limit: "100kb" }));
+  app.use(cookieParser()); // fills req.cookies; the session cookie is read from there
 
   app.use("/api/v1", apiRouter);
 

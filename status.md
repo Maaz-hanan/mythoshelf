@@ -3,7 +3,7 @@
 > **Every zip delivery includes an updated copy of this file.**
 > If you are an AI agent picking this project up: read this file first, then follow "How to resume".
 
-**Last updated:** 2026-11-28 · **Last delivery:** `mythoshelf-08-stage1-recovery-account.zip` (written by the second agent; **UNVERIFIED** until the owner pastes output)
+**Last updated:** 2026-11-29 · **Last delivery:** `mythoshelf-10-show-password-toggle.zip` (written by the second agent; **UNVERIFIED** until the owner pastes output)
 
 ---
 
@@ -78,14 +78,14 @@ Inspect before changing · architecture before code · no fake functionality · 
 
 | Item | State |
 |---|---|
-| Stage 1 | **In progress.** Zip 07 (API auth core): owner replied "all green" (no output pasted, so recorded as owner-reported). Zip 08 (verification, reset, profile, password, preferences, delete account) written, awaiting output. Zip 09 (web) not started. |
+| Stage 1 | **Owner-reported working (2026-11-29: "everything seems to be working", no output pasted).** Details:  Zips 07 (API auth core) and 08 (verification, reset, profile, password, preferences, delete account): owner replied "all green" (no output pasted, so recorded as owner-reported). Zip 09 (web: screens, session handling, guards, tests) written, **UNVERIFIED** until the owner pastes output. Treated as done unless a problem turns up; paste output if you want it recorded as verified. Zip 10 adds a show/hide eye button to every password field (owner request), unverified. |
 | Phase | **Stages 0A and 0B complete.** Owner-verified on 2026-11-28: `npm run typecheck`, `npm test` (13 API + 15 web tests), `npm run lint`, `npm run build -w @mythoshelf/web`, `npm audit` (0 vulnerabilities). **Not yet confirmed by the owner:** visually opening http://localhost:5173 in the browser. Next: Stage 1. |
 | Web app | `apps/web` runs and is tested: Vite 8 + React 19 + TS + Tailwind 4 tokens, React Router 7 data mode, TanStack Query 5, Zod-validated API client (`ApiError`), live health card, Vitest + RTL + MSW 3 tests. Root ESLint has react-hooks rules and bans `dangerouslySetInnerHTML`. |
 | Open items | (1) Owner to open the app in the browser and confirm the System status card shows "API and database are running." (2) Build warns about a 567 kB JS chunk: harmless now, address with lazy routes in Stage 8. (3) `eslint-plugin-react-hooks` version unrecorded. |
 | Environment | macOS 15.7.3 arm64, zsh, Node v22.19.0, npm 10.9.3 (npm 12 exists; not required), git 2.51.0, Homebrew, Docker 28.4.0 + Compose v2.39.4, no local `psql` (use `docker exec -it mythoshelf-db psql ...`). Owner's terminal has a Python `.venv` active; irrelevant to this Node project (explained to owner). |
 | Daily routine for owner | open Terminal → `cd ~/Developer/mythoshelf` → start Docker Desktop → `npm run db:up` → tab 1: `npm run dev:api` → tab 2: `npm run dev:web` → open http://localhost:5173 |
 | Handoff | Owner is switching to a new AI agent after zip 06. Prompt: `docs/HANDOFF_PROMPT.md`. |
-| Lessons delivered | L01 how the pieces fit, L02 dependencies and audit, L03 frontend fundamentals (`docs/learning/`). Owner has not yet answered any check questions. |
+| Lessons delivered | L01 how the pieces fit, L02 dependencies and audit, L03 frontend fundamentals, L04 authentication backend, L05 email tokens and account safety, L06 forms and the browser session (`docs/learning/`). Owner has not yet answered any check questions. |
 
 ## 4. Progress
 
@@ -96,7 +96,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done and verified
 | Planning | PRD, architecture, DB schema, API spec, security, plan, setup docs | ✅ approved 2026-11-27 (D1–D5 → recommendations) |
 | 0A | Repo, API skeleton, Prisma, Postgres, health check, API tests | ✅ verified by owner |
 | 0B | Web skeleton, Tailwind, design tokens, proxy to API, web tests | ✅ verified by owner (automated checks; browser look pending) |
-| 1 | Auth and profiles (07 auth core: written, unverified; 08, 09: not started) | 🟨 |
+| 1 | Auth and profiles (07, 08, 09 owner-reported working; 10 eye toggle unverified) | ✅ owner-reported |
 | 2 | Personal library (media, genres, tags, ratings, source links) | ⬜ |
 | 3 | Image uploads (Cloudinary) and media detail page | ⬜ |
 | 4 | Progress, key moments, soundtracks | ⬜ |
@@ -137,11 +137,17 @@ packages/contracts/   package.json tsconfig.json src/{index,enums,errors,health}
 apps/web/
   package.json tsconfig.json vite.config.ts vitest.config.ts index.html
   src/ main.tsx
-       api/{client,health}.ts (+ .test.ts)
-       components/ui/{Button,Card}.tsx   components/layout/AppShell.tsx
+       api/{client,auth,users,health}.ts (+ client.test.ts, client.csrf.test.ts)
+       components/ui/{Button,Card,TextField,TextAreaField,FormAlert,ToastProvider}.tsx + toast-context.ts
+       components/layout/AppShell.tsx
+       features/auth/{AuthLayout,PageLoading,RequireAuth,GuestOnly,LoginPage,RegisterPage,ForgotPasswordPage,
+                      ResetPasswordPage,VerifyEmailPage,VerificationBanner}.tsx, session.ts, formErrors.ts
+                      (+ authPages.test.tsx, session.test.tsx, formErrors.test.ts)
+       features/profile/{ProfilePage.tsx,profile.test.tsx}
+       features/settings/{SettingsPage,ChangePasswordForm,DeleteAccountSection}.tsx, settings.test.tsx
        features/status/{HealthStatus.tsx,queries.ts,HealthStatus.test.tsx}
        lib/{cn,queryClient}.ts   routes/{router.tsx,HomePage.tsx,NotFoundPage.tsx,router.test.tsx}
-       styles/index.css   test/{setup.ts,server.ts,render.tsx}
+       styles/index.css   test/{setup.ts,server.ts,render.tsx,renderApp.tsx,fixtures.ts}
 apps/api/   (zip 07 adds: config/constants.ts, data/common-passwords.txt, middleware/{auth,authRateLimit,originCheck,validate}.ts,
              modules/auth/{auth.routes,auth.service,auth.serializers,session.service,passwordPolicy}.ts, utils/{password,tokens}.ts,
              tests/{helpers,auth.test,security.test}.ts; packages/contracts/src/auth.ts)
@@ -166,11 +172,10 @@ See "Current state". External services: PostgreSQL + Mailpit via Docker (no acco
 
 ## 8. Next actions
 
-1. **Owner:** apply zip 08 and run the commands in the delivery message (install nodemailer + @types/nodemailer, typecheck, tests, lint). Paste the output of anything that fails, or the final test summary lines if all is green.
+1. **Owner:** apply zip 10 and run `npm test -w @mythoshelf/web && npm run lint && npm run typecheck`; paste the failing output or the summary lines.
 2. **Owner:** replace the stopgap common-password list with a real one (command in the zip 08 message; if the URL 404s, tell the agent).
-3. **Owner (optional but valuable):** try the flows by hand: register, open Mailpit at http://localhost:8025, read the verification email.
-4. **Agent, after zip 08 is green:** zip 09 (web): API client with CSRF, session bootstrap, route guards, login/register/forgot/reset/verify screens, verification banner, toast, profile and settings pages, app shell. Read current docs for react-hook-form and the Zod 4 resolver first. Lesson 06.
-5. Owner optional: open http://localhost:5173 and confirm the status card; answer the check questions of lessons 01-05.
+3. **Agent:** Stage 2 (personal library). First reply = plan + questions, no code (read PRD, DATABASE_SCHEMA, API_SPECIFICATION first).
+4. Owner optional: answer the check questions of lessons 01-06.
 
 ## 9. Known issues / notes
 
@@ -193,3 +198,5 @@ See "Current state". External services: PostgreSQL + Mailpit via Docker (no acco
 | `mythoshelf-06-handoff.zip` | 2026-11-28 | Handoff: briefing section in status.md (verified vs unverified, past mistakes, owner's standing requests), stale lines fixed (0A audit note, daily routine, sandbox note), `docs/HANDOFF_PROMPT.md`, README link; next Stage 1 zip is number 07 |
 | `mythoshelf-07-stage1-auth-core.zip` | 2026-11-28 | Stage 1 API core (UNVERIFIED): contracts (`auth.ts`, `LibraryView`, `INVALID_TOKEN`), Prisma models UserSession/UserPreference/PasswordResetToken/EmailVerificationToken, argon2id hashing, DB sessions in an HttpOnly cookie, Origin + CSRF-token checks, register/login/logout/me, login and sign-up rate limits, session purge, tests, docs sync (decisions S1-S8), Lesson 04 part 1, Lesson 03 MSW fix |
 | `mythoshelf-08-stage1-recovery-account.zip` | 2026-11-29 | Stage 1 API recovery and account (UNVERIFIED): mailer (nodemailer, Mailpit), verify-email, resend-verification, forgot/reset password, `PATCH /users/me`, password change, preferences GET/PATCH, account deletion, token purge, rate limits, tests, Lesson 05 |
+| `mythoshelf-09-stage1-web-auth.zip` | 2026-11-29 | Stage 1 web (UNVERIFIED): API client sends the CSRF header and reacts to 401, session cache + route guards, login/register/forgot/reset/verify screens, verification banner, toasts, profile edit, settings (change password, delete account), auth-aware shell, tests (MSW), decisions S10-S14, Lesson 06 |
+| `mythoshelf-10-show-password-toggle.zip` | 2026-11-29 | Show/hide eye button on password fields (`TextField`), tests; Stage 1 recorded as owner-reported working |

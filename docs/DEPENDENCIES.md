@@ -59,7 +59,7 @@ TypeScript 6 note: every `tsconfig.json` lists its `types` explicitly (`["node"]
 
 ## Not installed yet (do not assume anything about them)
 
-React Hook Form (+ resolver), Playwright, nodemailer, Cloudinary SDK, a toast library or custom toast. Their versions will be chosen and recorded when each stage installs them.
+Playwright, Cloudinary SDK. (React Hook Form and its resolver are added in Stage 1 zip 09, below; the toast is a small custom component, no library.) Their versions will be chosen and recorded when each stage installs them.
 
 ## Added for Stage 1 (zip 07): versions to be recorded after the owner installs
 
@@ -72,6 +72,15 @@ React Hook Form (+ resolver), Playwright, nodemailer, Cloudinary SDK, a toast li
 | @types/nodemailer | api (dev) | hedge for types, since the docs read did not settle it. Remove if `npm ls` shows nodemailer ships its own | jsdocs.io listing (typed `createTransport`, `SendMailOptions`) |
 
 Observed in the owner's bundle on 2026-11-28 (from `package-lock.json`): eslint-plugin-react-hooks **7.1.1**, express 5.3.0, express-rate-limit 8.x (`ipKeyGenerator` is exported and used for IP-based keys).
+
+### Added for Stage 1 (zip 09), web: versions to be recorded after the owner installs
+
+| Package | Workspace | Why | Docs read |
+|---|---|---|---|
+| react-hook-form (**v7**, pinned with `@7`) | web | form state, validation errors, submit handling. v8 is still beta, so we use the stable major | react-hook-form.com get-started page |
+| @hookform/resolvers (**v5**, pinned with `@5`) | web | `zodResolver` connects our shared Zod schemas to the forms | package README (5.5.7) |
+
+Not verified against these docs: that the v5 resolver's typings accept every Zod 4 construct we use (`.pipe`, `.refine`, `.trim()`); `npm run typecheck` is the proof.
 
 ## `apps/web` (`@mythoshelf/web`): installed in Stage 0B
 

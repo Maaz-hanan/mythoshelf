@@ -115,6 +115,16 @@ Cost of A: a little extra build config in Stage 0 (I will handle it and explain 
 | S9 | Zip 08: reset and verification links are single-use, newest-only; reset revokes all sessions; password change keeps the current session; wrong current password is a 400 (not 401); email change deferred |
 | S8 | Missing `Origin` on unsafe methods is refused; new error code `INVALID_TOKEN`; login limiter keyed by (IP, email); weak argon2 cost only in tests; no email change flow yet; `trust proxy` deferred to Stage 8 |
 
+### Stage 1 web decisions (zip 09, agent choices within S1-S9; no PRD change)
+
+| ID | Decision |
+|---|---|
+| S10 | **Session in the browser:** the session cookie is HttpOnly (JavaScript never sees it); the CSRF token lives in memory only (never `localStorage`) and is re-fetched from `GET /auth/me` after a reload. The session is cached in TanStack Query under `["session","me"]`; `null` data means logged out |
+| S11 | **Any 401 outside the login/register/me calls means the session ended:** the client clears the cached session and every other cached query, and the route guard sends the user to `/login` (remembering the page in `state.from`; only in-app paths are followed) |
+| S12 | **Email verification link needs a button click** ("Confirm my email"): the page never spends the one-time token on load (mail scanners pre-open links; React StrictMode runs effects twice in development) |
+| S13 | Forgot-password always shows the same "If an account exists..." message; field-level server errors are shown under the field, everything else in one alert above the form |
+| S14 | Forms use React Hook Form 7 + `zodResolver` over the shared field schemas from `@mythoshelf/contracts`; the browser check is a convenience, the server is the authority |
+
 ## Decision log
 
 | Date | Decision | Result |
@@ -125,4 +135,5 @@ Cost of A: a little extra build config in Stage 0 (I will handle it and explain 
 | 2026-11-27 | Frontend choices for Stage 0B: React Router **data mode**, Tailwind **v4** (Vite plugin, `@theme` tokens), TanStack Query, Motion, MSW for test network mocking; toast + jsx-a11y deferred | Applied; see IMPLEMENTATION_PLAN 0B |
 | 2026-11-28 | Installed MSW resolved to **3.0.8** (newer than the author assumed): test setup changed `onUnhandledRequest` → `onUnhandledFrame`; the web install's first command had to be re-run (lockfile did not know the new workspace) | Applied; recorded in DEPENDENCIES.md |
 | 2026-11-28 | Stage 1 decisions S1-S8 approved by owner | Applied from zip 07 |
+| 2026-11-29 | S9 (zip 08) and S10-S14 (zip 09) recorded; the owner reported zips 07 and 08 green (no output pasted) | Applied |
 | 2026-11-27 | Prisma pinned to **major 7** (Prisma 8 now exists; 7 is still supported and documented, driver adapter required) | Accepted by agent; revisit before Stage 8 |

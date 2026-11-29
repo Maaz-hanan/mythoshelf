@@ -1,38 +1,50 @@
 import { screen } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
-import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it } from "vitest";
-import { renderWithProviders } from "../test/render";
-import { server } from "../test/server";
-import { routes } from "./router";
-
-function renderAt(path: string) {
-  server.use(
-    http.get("*/api/v1/health", () => HttpResponse.json({ data: { status: "ok", db: "up" } })),
-  );
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
-  return renderWithProviders(<RouterProvider router={router} />);
-}
+import { sessionServer } from "../test/fixtures";
+import { renderApp } from "../test/renderApp";
 
 describe("routes", () => {
-  it("renders the home page at /", async () => {
-    renderAt("/");
+  it("sends a logged-out visitor from / to the login page", async () => {
+    renderApp("/", sessionServer("out"));
 
-    expect(screen.getByRole("heading", { level: 1, name: "MythoShelf" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Log in" })).toBeInTheDocument();
+  });
+
+  it("shows the home page and navigation to a logged-in user", async () => {
+    renderApp("/");
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Welcome, Ada" })).toBeInTheDocument();
     expect(screen.getByRole("main")).toBeInTheDocument();
     expect(await screen.findByText("API and database are running.")).toBeInTheDocument();
+
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    expect(nav).toHaveTextContent("Home");
+    expect(screen.getByRole("link", { name: "Profile" })).toHaveAttribute("href", "/profile");
+    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
+    expect(screen.getByRole("button", { name: "Log out" })).toBeInTheDocument();
   });
 
-  it("offers a skip link for keyboard users", () => {
-    renderAt("/");
-
-    expect(screen.getByRole("link", { name: "Skip to content" })).toHaveAttribute("href", "#main");
+  it("protects /profile and /settings", async () => {
+    renderApp("/profile", sessionServer("out"));
+    expect(await screen.findByRole("heading", { level: 1, name: "Log in" })).toBeInTheDocument();
   });
 
-  it("renders a not-found page for unknown addresses", () => {
-    renderAt("/definitely-not-a-page");
+  it("keeps a logged-in user away from the login page", async () => {
+    renderApp("/login");
 
-    expect(screen.getByRole("heading", { level: 1, name: "Page not found" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Welcome, Ada" })).toBeInTheDocument();
+  });
+
+  it("offers a skip link for keyboard users", async () => {
+    renderApp("/", sessionServer("out"));
+
+    expect(await screen.findByRole("link", { name: "Skip to content" })).toHaveAttribute("href", "#main");
+  });
+
+  it("renders a not-found page for unknown addresses", async () => {
+    renderApp("/definitely-not-a-page", sessionServer("out"));
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Page not found" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to home" })).toHaveAttribute("href", "/");
   });
 });

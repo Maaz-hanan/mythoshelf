@@ -9,7 +9,10 @@ import { Button } from "../ui/Button";
 import { useToast } from "../ui/toast-context";
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-  cn("rounded-control px-3 py-1.5 text-sm", isActive ? "bg-surface-raised text-ink" : "text-ink-muted hover:text-ink");
+  cn(
+    "rounded-control px-3 py-1.5 text-sm",
+    isActive ? "bg-surface-raised text-ink" : "text-ink-muted hover:text-ink",
+  );
 
 /** Page frame shared by every screen: skip link, header with navigation, main landmark. */
 export function AppShell() {
@@ -55,6 +58,9 @@ export function AppShell() {
               <>
                 <NavLink to="/" end className={navLinkClass}>
                   Home
+                </NavLink>
+                <NavLink to="/library" className={navLinkClass}>
+                  Library
                 </NavLink>
                 <NavLink to="/profile" className={navLinkClass}>
                   Profile

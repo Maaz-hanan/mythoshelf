@@ -53,10 +53,10 @@ Tests: registration/login/logout; hash verification; session expiry/revocation; 
 
 ## Stage 2: Personal Library
 
-**Delivered as four zips (decisions S15-S20):** 11 = API (models + migration with raw SQL, genres/tags/media endpoints, tests); 12 = fix of one foreign-key rule and 13 = fix of search wildcards, both found by the owner's first test runs; 14 = web (Library page, add/edit form, grid/list view with the `defaultLibraryView` preference). No dates on titles (S15); no activity events (moved to Stage 5); no poster (Stage 3); filters limited as in S16.
+**Delivered as four zips (decisions S15-S20):** 11 = API (models + migration with raw SQL, genres/tags/media endpoints, tests); 12 = fix of one foreign-key rule and 13 = fix of search wildcards, both found by the owner's first test runs; 14 = web (Library page, add/edit form, grid/list view with the `defaultLibraryView` preference; own pages instead of a drawer, S21). No dates on titles (S15); no activity events (moved to Stage 5); no poster (Stage 3); filters limited as in S16.
 
 Backend: `Media`, `Genre`, `MediaGenre`, `Tag`, `MediaTag`; media CRUD; genres/tags endpoints; URL validator; rating rules; ownership enforcement; activity events (basic).
-Frontend: Library page (grid/list), `MediaCard`/`MediaRow`, add/edit drawer, genre/tag pickers, rating control, status labels per type, delete confirmation, empty/error/loading states.
+Frontend: Library page (grid/list), `MediaCard`/`MediaRow`, add/edit page (S21), genre/tag pickers, rating control, status labels per type, delete confirmation, empty/error/loading states.
 Tests: CRUD; cross-user 404s; multi-genre; URL validation table; rating null vs 0; form tests.
 
 *Acceptance:* manage own library; persists in PostgreSQL; cannot touch others' media; multiple genres; source links validated.

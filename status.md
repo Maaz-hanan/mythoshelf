@@ -3,11 +3,13 @@
 > **Every zip delivery includes an updated copy of this file.**
 > If you are an AI agent picking this project up: read this file first, then follow "How to resume".
 
-**Last updated:** 2026-11-30 · **Last delivery:** `mythoshelf-13-fix-search-wildcards.zip` (written by the second agent; **UNVERIFIED** until the owner pastes output)
+**Last updated:** 2026-11-30 · **Last delivery:** `mythoshelf-16-handoff-2.zip` (docs only; the previous agent's last code zip is 15) (written by the second agent; **UNVERIFIED** until the owner pastes output)
 
 ---
 
 ## 0. Handoff briefing (read this first if you are a new agent)
+
+> **Update 2026-11-30 (second handoff, after zip 16):** the owner is switching agents again. Use `docs/HANDOFF_PROMPT.md` (rewritten for this handoff). State at handoff: Stage 1 owner-reported working; Stage 2 API (zips 11-13) and web Library (zips 14-15) written. **VERIFIED by pasted output:** zip 12 migration applied and 174 of 175 API tests passed (the failing one was fixed in zip 13); web tests after zip 14: 95 of 97 passed. **UNVERIFIED:** zip 13 and zip 15 results (the owner was applying zip 15 when the handoff was requested; a stale same-name zip was applied once, so check `grep -n "showPosters: true, defaultLibraryView" apps/web/src/features/library/library.test.tsx` prints a line); API tests on the latest code (the last attempt failed only because the Docker database was not running); `npm run lint` and `typecheck` output for zips 09-15; the browser click-through of the Library; owner's answer to S18 (statuses). Lessons learned in this session are in section 9.
 
 > **Update 2026-11-28:** the handoff happened. The new agent read everything, the owner approved the Stage 1 plan (decisions S1-S8 in `docs/DECISIONS.md`) and zip 07 was written. The package.json files, lockfile and the `init` migration were seen in the handoff bundle (the "never saw them" notes below are outdated). The agent's sandbox has **no network, no Docker, no Postgres**: it cannot run tests, so everything it writes is unverified until the owner pastes output.
 
@@ -85,7 +87,7 @@ Inspect before changing · architecture before code · no fake functionality · 
 | Environment | macOS 15.7.3 arm64, zsh, Node v22.19.0, npm 10.9.3 (npm 12 exists; not required), git 2.51.0, Homebrew, Docker 28.4.0 + Compose v2.39.4, no local `psql` (use `docker exec -it mythoshelf-db psql ...`). Owner's terminal has a Python `.venv` active; irrelevant to this Node project (explained to owner). |
 | Daily routine for owner | open Terminal → `cd ~/Developer/mythoshelf` → start Docker Desktop → `npm run db:up` → tab 1: `npm run dev:api` → tab 2: `npm run dev:web` → open http://localhost:5173 |
 | Handoff | Owner is switching to a new AI agent after zip 06. Prompt: `docs/HANDOFF_PROMPT.md`. |
-| Lessons delivered | L01 how the pieces fit, L02 dependencies and audit, L03 frontend fundamentals, L04 authentication backend, L05 email tokens and account safety, L07 library data model and ownership (zip 11), L06 forms and the browser session (`docs/learning/`). Owner has not yet answered any check questions. |
+| Lessons delivered | L01 how the pieces fit, L02 dependencies and audit, L03 frontend fundamentals, L04 authentication backend, L05 email tokens and account safety, L06 forms and the browser session, L07 library data model and ownership (zip 11), L08 the library screen: URL as state, queries and mutations (zip 14) (`docs/learning/`). Owner has not yet answered any check questions. |
 
 ## 4. Progress
 
@@ -97,7 +99,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done and verified
 | 0A | Repo, API skeleton, Prisma, Postgres, health check, API tests | ✅ verified by owner |
 | 0B | Web skeleton, Tailwind, design tokens, proxy to API, web tests | ✅ verified by owner (automated checks; browser look pending) |
 | 1 | Auth and profiles (07, 08, 09 owner-reported working; 10 eye toggle unverified) | ✅ owner-reported |
-| 2 | Personal library (11 = API: first run had one rule wrong; 12 = fix, VERIFIED by pasted output; 13 = search fix, unverified; 14 = web not started). Decisions S15-S20: no dates on titles, scope limits | 🟨 |
+| 2 | Personal library (11 = API: first run had one rule wrong; 12 = fix, VERIFIED by pasted output; 13 = search fix, unverified; 14 = web Library, unverified). Decisions S15-S23: no dates on titles, scope limits, library pages instead of a drawer | 🟨 |
 | 3 | Image uploads (Cloudinary) and media detail page | ⬜ |
 | 4 | Progress, key moments, soundtracks | ⬜ |
 | 5 | Collections and dashboard | ⬜ |
@@ -146,6 +148,9 @@ apps/web/
        features/profile/{ProfilePage.tsx,profile.test.tsx}
        features/settings/{SettingsPage,ChangePasswordForm,DeleteAccountSection}.tsx, settings.test.tsx
        features/status/{HealthStatus.tsx,queries.ts,HealthStatus.test.tsx}
+       features/library/{LibraryPage,MediaItems,MediaForm,MediaFormPage,MediaDetailPage,GenrePicker,TagInput}.tsx,
+                        {queries,filters,labels,formModel}.ts (+ library/mediaForm/mediaDetail .test.tsx, libraryModel.test.ts)
+       api/{media,genres,tags,preferences}.ts   components/ui/SelectField.tsx   test/libraryFixtures.ts
        lib/{cn,queryClient}.ts   routes/{router.tsx,HomePage.tsx,NotFoundPage.tsx,router.test.tsx}
        styles/index.css   test/{setup.ts,server.ts,render.tsx,renderApp.tsx,fixtures.ts}
 apps/api/   (zip 07 adds: config/constants.ts, data/common-passwords.txt, middleware/{auth,authRateLimit,originCheck,validate}.ts,
@@ -174,10 +179,10 @@ See "Current state". External services: PostgreSQL + Mailpit via Docker (no acco
 
 ## 8. Next actions
 
-1. **Owner:** apply zip 13 (search fix, no migration) and run `npm run typecheck && npm test && npm run lint`. Owner-pasted result of zip 12 (VERIFIED): migration `genre_link_cascade` applied; API tests 174 passed, 1 failed (the `%` search test; cause: Prisma's `contains` does not escape LIKE wildcards; fixed in zip 13). Still unseen: the **web** test summary and the `lint` output for zips 09-11: please paste them with the next run.
-2. **Owner, answer one question before zip 14:** statuses in the form. The API has Planned, In progress, On hold, Completed, Dropped. You said "ongoing or completed, that's it". Keep all five (recommended: Planned is what makes a watchlist) or offer only Ongoing and Completed?
-3. **Agent:** zip 14 (web Library: page, add/edit form, grid/list view, `defaultLibraryView` setting, nav item "Library").
-4. Owner optional: replace the stopgap common-password list; answer the check questions of lessons 01-07; run `npm run format` once.
+1. **Owner (in progress at handoff):** apply the newest zip 15 (`mythoshelf-15-fix-library-tests (1).zip` if two copies exist) and run `npm run db:up` then `npm run typecheck && npm test && npm run lint`. Original text: apply zip 14 (web only, no install, no migration) and run `npm run typecheck && npm test && npm run lint`, then click through the app (commands in the chat). Zip 13 (search fix) result is still unseen: paste it too. Still unseen from earlier: the **web** test summary and `lint` output for zips 09-11.
+2. **Owner, one open question (S18):** the form currently offers all five statuses. You said "ongoing or completed, that's it". Keep all five (recommended: Planned makes a watchlist) or only two?
+3. **Agent (new), after the owner pastes green output and clicked through:** mark Stage 2 verified; plan Stage 3 (poster upload with Cloudinary: plan and questions, no code; the owner needs a Cloudinary account).
+4. Owner optional: replace the stopgap common-password list; answer the check questions of lessons 01-08; run `npm run format` once; paste `git ls-files | grep -E '(^|/)(\.env|generated|node_modules)'` (should print nothing).
 
 ## 9. Known issues / notes
 
@@ -186,6 +191,8 @@ See "Current state". External services: PostgreSQL + Mailpit via Docker (no acco
 - Lessons learned about this toolchain: (a) latest majors move fast (MSW 3, Vite 8, TypeScript 6, ESLint 10, Vitest 5): read current docs before writing library code; (b) the first `npm install -w <new workspace>` may need a second run (lockfile didn't know the workspace); (c) a lockfile can keep an old transitive version despite `overrides`: use `npm update <pkg>`.
 - Prisma 8 (release candidate) exists; we stay on Prisma 7 (see DEPENDENCIES.md).
 - Owner's shell sometimes shows a Python `(.venv)`. Irrelevant to this Node project.
+
+- Session lessons (second agent): (a) give every zip a **unique name**, never reuse one: the Mac saves a second download as `name (1).zip` and the old file gets applied; (b) a failing test can be a wrong fake server: check the real route and the shared Zod schema before blaming the app (zip 15: preferences are `data` itself, not `data.preferences`); (c) TanStack Query re-uses cached pages, so "went back" must be asserted on the URL, not on a network call; cache updates reach React a moment later, so use `waitFor`; (d) replies like "all green" with no output are recorded as owner-reported, never VERIFIED; (e) `P1001 can't reach database` means Docker/Postgres is not running (`npm run db:up`), not a code bug; (f) Postgres `NO ACTION` still failed a user delete, Prisma `contains` does not escape `%`/`_`: both were found only by running tests.
 
 ## 10. Change log
 
@@ -205,3 +212,6 @@ See "Current state". External services: PostgreSQL + Mailpit via Docker (no acco
 | `mythoshelf-11-stage2-api-library.zip` | 2026-11-30 | Stage 2 API (UNVERIFIED): contracts `media.ts`, Prisma models Media/MediaGenre/Tag/MediaTag, genres (GET, POST), tags (GET), media CRUD + list (paging, 5 sorts, type/status/genre/tag filters, search), ownership scoping, tests (media, genres/tags, DB constraints), decisions S15-S20, Lesson 07. Migration `media` is made by the owner with `--create-only` plus a raw-SQL block |
 | `mythoshelf-12-fix-genre-link-cascade.zip` | 2026-11-30 | Fix (UNVERIFIED): `MediaGenre.genre` is `Cascade` (zip 11's `NoAction` made deleting a user with custom-genre titles fail); new migration `genre_link_cascade` made by the owner; DB tests updated; S19 and Lesson 07 corrected |
 | `mythoshelf-13-fix-search-wildcards.zip` | 2026-11-30 | Fix (UNVERIFIED): search text is escaped for LIKE (`utils/search.ts`); a lone backslash no longer errors; tests added; SECURITY and Lesson 07 updated. Zip 12 verified by owner output: migration applied, 174/175 API tests passed |
+| `mythoshelf-14-stage2-web-library.zip` | 2026-11-30 | Stage 2 web (UNVERIFIED): Library page (search, type/status/genre/tag filters, sort, paging, grid/list with saved preference), add/edit form (genre picker with custom genres, tag input, custom type name for Other), detail page with two-step delete, nav item, API wrappers, tests, decisions S21-S23, Lesson 08 |
+| `mythoshelf-15-fix-library-tests.zip` | 2026-11-30 | Test-only fix (UNVERIFIED): library tests: the paging test asserted on a cached page (no refetch); the view-toggle test faked a wrong response shape (`data` is the preferences object itself), so the app correctly rolled back. Owner output for zip 14: web 95 of 97 passed, those 2 failed; API tests could not start because the database container was not running |
+| `mythoshelf-16-handoff-2.zip` | 2026-11-30 | Second handoff: `docs/HANDOFF_PROMPT.md` rewritten, status.md briefing updated (verified vs unverified, session lessons), no code |
